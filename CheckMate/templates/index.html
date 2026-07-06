@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CheckMate</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+/* ── Reset ───────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Design tokens ───────────────────────────────────────────────── */
+:root {
+  --base:       #070707;
+  --surf-1:     #0e0e0e;
+  --surf-2:     #141414;
+  --surf-3:     #1c1c1c;
+  --border:     #1e1e1e;
+  --border-mid: #2a2a2a;
+  --text:       #e8e8e8;
+  --muted:      #888888;
+  --dim:        #555555;
+  --accent:     #437C90;
+  --red:        #D45F4A;
+  --yellow:     #E09040;
+  --green:      #5EB85E;
+  --font:       'Chivo', sans-serif;
+  --r-xs: 3px; --r-sm: 5px; --r-md: 6px; --r-lg: 8px;
+}
+
+/* ── Base ─────────────────────────────────────────────────────────── */
+html, body { height: 100%; background: var(--base); color: var(--text); font-family: var(--font); font-size: 13px; line-height: 1.5; }
+
+/* ── Layout ──────────────────────────────────────────────────────── */
+.app    { display: flex; flex-direction: column; height: 100vh; }
+.topbar { flex-shrink: 0; background: var(--surf-1); border-bottom: 2px solid var(--accent); padding: 0 20px; display: flex; align-items: center; height: 50px; gap: 12px; }
+.brand  { font-size: 14px; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: -.01em; }
+.brand .ck { color: var(--accent); }
+.brand .mt { color: #f0f0f0; }
+.nav    { display: flex; margin-left: auto; }
+.nav-i  { font-size: 11px; font-weight: 500; color: var(--dim); padding: 6px 14px; letter-spacing: .04em; text-transform: uppercase; border-left: 1px solid var(--border); cursor: pointer; transition: color .12s; }
+.nav-i:first-child { border-left: none; }
+.nav-i:hover       { color: var(--text); }
+.nav-i.active      { color: var(--accent); }
+.main   { flex: 1; overflow-y: auto; padding: 20px 22px; }
+.panel  { display: none; } .panel.active { display: block; }
+
+/* ── Stat cards ──────────────────────────────────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 2px; margin-bottom: 20px; }
+.stat  { background: var(--surf-3); padding: 14px 16px; }
+.stat-l { font-size: 10px; font-weight: 500; letter-spacing: .10em; text-transform: uppercase; color: var(--dim); margin-bottom: 5px; }
+.stat-v { font-size: 28px; font-weight: 700; letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.stat-v.red    { color: var(--red); }
+.stat-v.green  { color: var(--green); }
+.stat-v.yellow { color: var(--yellow); }
+.stat-v.accent { color: var(--accent); }
+
+/* ── Section head ────────────────────────────────────────────────── */
+.sh { font-size: 10px; font-weight: 500; letter-spacing: .10em; text-transform: uppercase; color: var(--dim); margin-bottom: 8px; }
+.sg { margin-top: 20px; }
+
+/* ── Table ───────────────────────────────────────────────────────── */
+.tbl-wrap { background: var(--surf-2); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; margin-bottom: 4px; }
+.tbl-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th    { background: var(--surf-3); padding: 8px 12px; text-align: left; font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--border); white-space: nowrap; }
+td    { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surf-3); }
+.mono { font-size: 11px; color: #8a8a8a; font-variant-numeric: tabular-nums; }
+.empty-row td { text-align: center; color: var(--dim); padding: 28px; }
+
+/* ── Badges ──────────────────────────────────────────────────────── */
+.badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 3px 9px; letter-spacing: .06em; text-transform: uppercase; border-radius: var(--r-xs); }
+.b-active   { background: #2a0f0a; color: var(--red);    border: 1px solid #3d1a12; }
+.b-avail    { background: #162310; color: var(--green);  border: 1px solid #244018; }
+.b-warn     { background: #2a1c0e; color: var(--yellow); border: 1px solid #3d2a14; }
+.b-recur    { background: #0d1e26; color: var(--accent); border: 1px solid #1a3a4a; }
+.b-returned { background: var(--surf-3); color: var(--muted); border: 1px solid var(--border-mid); }
+
+/* ── Buttons ─────────────────────────────────────────────────────── */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--r-md); font-size: 12px; font-family: var(--font); font-weight: 500; cursor: pointer; border: 1px solid var(--border-mid); background: var(--surf-2); color: var(--text); transition: background .12s; }
+.btn:hover       { background: var(--surf-3); }
+.btn-primary     { background: #162310; border-color: #244018; color: var(--green); }
+.btn-primary:hover { background: #1e3218; }
+.btn-danger      { background: #2a0f0a; border-color: #3d1a12; color: var(--red); }
+.btn-danger:hover { background: #38130d; }
+.btn-accent      { background: #0d1e26; border-color: #1a3a4a; color: var(--accent); }
+.btn-sm          { padding: 4px 10px; font-size: 11px; }
+.btn i           { font-size: 14px; }
+
+/* ── Toolbar ──────────────────────────────────────────────────────── */
+.toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.toolbar input, .toolbar select {
+  background: var(--surf-2); border: 1px solid var(--border); border-radius: var(--r-md);
+  padding: 7px 11px; font-size: 12px; color: var(--text); font-family: var(--font); outline: none;
+}
+.toolbar input { width: 220px; }
+.toolbar input:focus, .toolbar select:focus { border-color: var(--accent); }
+
+/* ── Form card ───────────────────────────────────────────────────── */
+.form-card { background: var(--surf-2); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 20px; max-width: 680px; }
+.form-card h2 { font-size: 10px; font-weight: 700; letter-spacing: .10em; text-transform: uppercase; color: var(--dim); margin-bottom: 16px; }
+.fg    { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fg-single { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.fgrp  { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fgrp.span2 { grid-column: 1 / -1; }
+.fgrp label { font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.fgrp input, .fgrp select, .fgrp textarea {
+  background: var(--surf-1); border: 1px solid var(--border-mid); border-radius: var(--r-sm);
+  padding: 8px 10px; font-size: 13px; font-family: var(--font); color: var(--text); outline: none;
+  width: 100%; min-width: 0; box-sizing: border-box;
+}
+.fgrp input:focus, .fgrp select:focus, .fgrp textarea:focus { border-color: var(--accent); }
+.fgrp textarea { resize: vertical; min-height: 62px; }
+.fgrp select option { background: var(--surf-2); }
+.hint { font-size: 10px; color: #444; margin-top: 3px; }
+.check-row { display: flex; align-items: center; gap: 8px; padding: 10px 0 4px; }
+.check-row input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+.check-row label { font-size: 13px; cursor: pointer; }
+.recur-box { background: var(--surf-1); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px; display: none; }
+.recur-box.show { display: block; }
+.form-actions { display: flex; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border); margin-top: 16px; }
+.form-fb { font-size: 12px; padding: 8px 12px; border-radius: var(--r-md); margin-top: 10px; display: none; }
+.form-fb.error   { background: #2a0f0a; color: var(--red);    border: 1px solid #3d1a12; display: block; }
+.form-fb.success { background: #162310; color: var(--green);  border: 1px solid #244018; display: block; }
+.form-fb.warn    { background: #2a1c0e; color: var(--yellow); border: 1px solid #3d2a14; display: block; }
+
+/* ── Custom time picker ──────────────────────────────────────────── */
+.dt-btn { width: 100%; background: var(--surf-1); border: 1px solid var(--border-mid); border-radius: var(--r-sm); padding: 9px 11px; font-size: 13px; font-family: var(--font); color: var(--text); cursor: pointer; display: flex; align-items: center; text-align: left; user-select: none; }
+.dt-btn:hover, .dt-btn.open { border-color: var(--accent); background: var(--surf-2); }
+.fgrp:has(.dt-btn) .dt-btn { pointer-events: none; } /* fgrp handles the click */
+.dt-btn .dtval  { flex: 1; text-align: left; }
+.dt-btn i.cal   { display: none; }
+.dt-btn i.chev  { display: none; }
+.dt-drop { background: var(--surf-2); border: 1px solid var(--border-mid); border-radius: var(--r-md); padding: 10px; margin-top: 3px; display: none; }
+.dt-drop.open { display: block; }
+.dt-row  { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.dt-row:last-child { margin-bottom: 0; }
+.dt-lbl  { font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); width: 36px; padding-top: 9px; flex-shrink: 0; }
+.dt-row input[type=date] { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+.dt-row .date-display { background: var(--surf-1); border: 1px solid var(--border-mid); border-radius: var(--r-xs); padding: 6px 8px; font-size: 12px; font-family: var(--font); color: var(--text); outline: none; flex: 1; cursor: pointer; user-select: none; }
+.dt-row .date-display:hover { border-color: var(--accent); }
+.dt-row input[type=date]::-webkit-calendar-picker-indicator { display: none; }
+.time-list { flex: 1; background: var(--surf-1); border: 1px solid var(--border); border-radius: var(--r-xs); max-height: 150px; overflow-y: auto; }
+.time-list::-webkit-scrollbar { width: 4px; }
+.time-list::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 2px; }
+.t-opt { padding: 6px 10px; font-size: 12px; cursor: pointer; color: #aaa; }
+.t-opt:hover     { background: var(--surf-3); color: var(--text); }
+.t-opt.selected  { background: #0d1e26; color: var(--accent); font-weight: 500; }
+
+/* ── Availability (shared across dashboard, checkout, equipment) ─── */
+.av-ctrl { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.av-ctrl select { background: var(--surf-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 6px 10px; font-size: 12px; color: var(--text); font-family: var(--font); outline: none; }
+.av-ctrl select:focus { border-color: var(--accent); }
+.av-nav-btn { background: var(--surf-2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 4px 10px; font-size: 16px; color: var(--muted); cursor: pointer; line-height:1; }
+.av-nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.av-date-lbl { font-size: 12px; font-weight: 500; color: var(--text); min-width: 130px; text-align: center; }
+.av-wrap  { background: var(--surf-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 14px 14px; overflow-x: auto; margin-bottom: 10px; }
+.av-table { min-width: 500px; }
+.av-hdr   { display: flex; padding-left: 0; gap: 2px; margin-bottom: 4px; margin-left: 130px; }
+.av-hdr-c { flex: 1; text-align: center; font-size: 10px; color: var(--dim); font-weight: 500; min-width: 20px; }
+.av-hdr-c.am { color: var(--accent); }
+.av-row   { display: flex; align-items: center; gap: 2px; margin-bottom: 2px; }
+.av-lbl   { width: 130px; font-size: 11px; color: #ccc; flex-shrink: 0; text-align: right; padding-right: 8px; cursor: pointer; padding-top: 2px; padding-bottom: 2px; border-radius: var(--r-xs); transition: color .1s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.av-lbl:hover  { color: var(--accent); }
+.av-lbl.sel    { color: var(--accent); font-weight: 500; }
+.av-lbl.oos-lbl { color: var(--dim); opacity:.6; }
+.av-cell  { flex: 1; height: 22px; border-radius: 2px; min-width: 18px; cursor: default; }
+.av-avail { background-image: repeating-linear-gradient(45deg,#3a8c3a 0,#3a8c3a 2px,#1a1d24 0,#1a1d24 50%); background-size: 5px 5px; border: 1px solid #3a8c3a; }
+.av-out   { background-image: repeating-linear-gradient(45deg,#b84040 0,#b84040 2px,#1a1d24 0,#1a1d24 50%); background-size: 5px 5px; border: 1px solid #b84040; }
+.av-oos   { background-image: repeating-linear-gradient(45deg,#4a4a4a 0,#4a4a4a 1.5px,#1a1d24 0,#1a1d24 50%); background-size: 7px 7px; border: 1px solid #3a3a3a; }
+.av-leg   { display: flex; gap: 14px; flex-wrap: wrap; }
+.av-leg-i { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.av-leg-dot { width: 13px; height: 13px; border-radius: var(--r-xs); flex-shrink: 0; }
+.av-leg-dot.oos { background-image: repeating-linear-gradient(45deg,#4a4a4a 0,#4a4a4a 1.5px,#1a1d24 0,#1a1d24 50%); background-size: 7px 7px; border: 1px solid #3a3a3a; }
+
+/* ── Histogram ───────────────────────────────────────────────────── */
+.hist-panel { background: var(--surf-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 16px; }
+.hist-head  { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
+.hist-title { font-size: 12px; font-weight: 700; color: var(--text); }
+.hist-sub   { font-size: 11px; color: var(--dim); margin-top: 2px; }
+.hist-ctrl  { background: var(--surf-1); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 5px 8px; font-size: 11px; font-family: var(--font); color: var(--text); outline: none; }
+.hist-ctrl:focus { border-color: var(--accent); }
+.hist-bars  { display: flex; align-items: flex-end; gap: 4px; height: 90px; margin-bottom: 4px; }
+.hbar       { background: #1a3a4a; border-radius: 2px 2px 0 0; width: 100%; transition: background .15s; }
+.hbar.peak  { background: var(--accent); }
+.hbar-lbl   { text-align: center; font-size: 10px; color: var(--dim); flex: 1; }
+
+/* ── Modal ───────────────────────────────────────────────────────── */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; z-index: 200; }
+.modal-backdrop.show { display: flex; }
+.modal { background: var(--surf-2); border: 1px solid var(--border-mid); border-radius: var(--r-lg); padding: 22px 24px; width: 460px; max-width: 95vw; overflow: hidden; }
+.modal-icon { width: 38px; height: 38px; border-radius: 50%; background: #162310; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+.modal-icon i { font-size: 19px; color: var(--green); }
+.modal h3 { font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+.modal p  { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.55; }
+.modal-detail { background: var(--surf-1); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 13px; margin-bottom: 14px; }
+.modal-detail .eq   { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
+.modal-detail .meta { font-size: 11px; color: var(--muted); }
+.modal-acts { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ── OOS equipment in checkout dropdown ─────────────────────────── */
+.eq-oos-hint { font-size:11px; color: var(--dim); padding: 8px 10px; background: var(--surf-1); border: 1px solid var(--border); border-radius: var(--r-sm); margin-top: 6px; display: none; }
+.eq-oos-hint.show { display: flex; align-items: center; gap: 8px; }
+.eq-oos-hint i { color: var(--yellow); font-size: 14px; flex-shrink: 0; }
+/* ── Repair / found button ──────────────────────────────────────── */
+.btn-repair { background: #0d1e26; border-color: #1a3a4a; color: var(--accent); }
+.btn-repair:hover { background: #142838; }
+.conflict-item { background: var(--surf-1); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 7px 11px; margin-bottom: 6px; font-size: 12px; }
+.conflict-item .ci-id   { font-weight: 500; color: var(--yellow); }
+.conflict-item .ci-name { color: var(--muted); }
+
+/* ── Sortable table headers ──────────────────────────────────────── */
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sortable:hover { color: var(--accent); }
+th.sortable .sort-icon { margin-left: 4px; opacity: .5; font-size: 10px; }
+th.sortable.asc  .sort-icon::after { content: '↑'; opacity: 1; }
+th.sortable.desc .sort-icon::after { content: '↓'; opacity: 1; }
+th.sortable .sort-icon::after { content: '↕'; }
+/* ── Equipment table capped height so histogram always visible ───── */
+#eq-tbl-wrap { max-height: calc(100vh - 420px); min-height: 200px; overflow-y: auto; }
+/* ── Option C day view grid ──────────────────────────────────────── */
+.day-grid-hdr { display: flex; border-bottom: 1px solid var(--border); background: var(--surf-3); }
+.day-grid-name-h { width: 144px; flex-shrink: 0; padding: 5px 8px; font-size: 10px; font-weight: 500; text-transform: uppercase; color: var(--dim); text-align: right; border-right: 1px solid var(--border); }
+.day-grid-day-h  { flex: 1; text-align: center; padding: 5px 4px; border-right: 1px solid var(--border); min-width: 52px; }
+.day-grid-day-h:last-child { border-right: none; }
+.day-grid-dn { font-size: 10px; font-weight: 700; color: var(--text); }
+.day-grid-dd { font-size: 10px; color: var(--dim); }
+.day-grid-row { display: flex; border-bottom: 1px solid var(--border); }
+.day-grid-row:last-child { border-bottom: none; }
+.day-grid-name-c { width: 144px; flex-shrink: 0; padding: 4px 8px; font-size: 11px; color: #ccc; text-align: right; border-right: 1px solid var(--border); display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-grid-name-c.oos-lbl { opacity: .45; }
+.day-grid-day-c  { flex: 1; padding: 3px 4px; border-right: 1px solid var(--border); min-width: 52px; }
+.day-grid-day-c:last-child { border-right: none; }
+.day-grid-block  { width: 100%; height: 22px; border-radius: 3px; }
+/* ── Option A hour grid ──────────────────────────────────────────── */
+.hour-grid-wrap { min-width: 680px; }
+.hour-ampm-row  { display: flex; margin-left: 144px; margin-bottom: 1px; align-items: center; }
+.hour-ampm-am   { flex: 24; height: 3px; background: var(--accent); border-radius: 2px 0 0 2px; position: relative; }
+.hour-ampm-pm   { flex: 24; height: 3px; background: var(--yellow); border-radius: 0 2px 2px 0; position: relative; }
+.hour-ampm-am::after { content: 'AM'; position: absolute; top: -13px; left: 0; font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--accent); }
+.hour-ampm-pm::after { content: 'PM'; position: absolute; top: -13px; left: 0; font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--yellow); }
+.hour-hdr-row   { display: flex; margin-left: 144px; margin-bottom: 4px; }
+.hour-hdr-c     { flex: 1; text-align: center; font-size: 9px; color: var(--dim); min-width: 0; line-height: 1.3; }
+.hour-hdr-c.maj { color: var(--muted); font-weight: 600; font-size: 10px; }
+.col-filter { background: var(--surf-2); border: 1px solid var(--border); border-radius: 3px; padding: 3px 6px; font-size: 11px; font-family: var(--font); color: var(--text); outline: none; width: 100%; }
+.col-filter:focus { border-color: var(--accent); }
+
+/* ── Toast ───────────────────────────────────────────────────────── */
+#toast { position: fixed; bottom: 22px; right: 22px; background: var(--surf-2); border: 1px solid var(--border-mid); border-radius: var(--r-md); padding: 10px 16px; font-size: 12px; color: var(--text); opacity: 0; transition: opacity .22s; pointer-events: none; z-index: 300; max-width: 320px; }
+#toast.show { opacity: 1; }
+#toast.green { border-color: #244018; color: var(--green); }
+#toast.red   { border-color: #3d1a12; color: var(--red); }
+
+/* ── Histogram hover tooltip ─────────────────────────────────────── */
+.hbar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; position: relative; }
+.hbar-wrap:hover .hbar-tip { opacity: 1; }
+.hbar-tip { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); background: #333; color: #aaa; font-size: 10px; padding: 3px 7px; border-radius: 3px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; font-family: 'Chivo', sans-serif; }
+/* ── Log panel — table scrolls, window stays fixed ──────────────── */
+#panel-log { display: none; flex-direction: column; }
+#panel-log.active { display: flex; }
+#log-tbl-wrap { overflow-y: auto; }
+
+/* ── Visible scrollbars ──────────────────────────────────────────── */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--surf-2); border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 4px; border: 2px solid var(--surf-2); }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+/* ── Admin user badge ────────────────────────────────────────────── */
+.user-badge { display: flex; align-items: center; gap: 7px; margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--border); flex-shrink: 0; }
+.user-avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--accent-bg); border: 1px solid var(--accent-bd); display: flex; align-items: center; justify-content: justify-content; font-size: 10px; font-weight: 700; color: var(--accent); flex-shrink: 0; align-items: center; justify-content: center; }
+.user-name-lbl { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.admin-role-badge { font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 3px; letter-spacing: .06em; text-transform: uppercase; background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-bd); }
+.logout-btn { font-size: 11px; color: var(--dim); cursor: pointer; padding: 3px 8px; border-radius: 3px; border: 1px solid var(--border); background: transparent; font-family: var(--font); }
+.logout-btn:hover { color: var(--red); border-color: var(--red-bd); }
+/* ── Admin login panel ───────────────────────────────────────────── */
+.login-wrap { min-height: 320px; display: flex; align-items: center; justify-content: center; padding: 30px 0; }
+.login-card { background: var(--surf-2); border: 1px solid var(--border-mid); border-radius: var(--r-lg); padding: 26px 30px; width: 340px; max-width: 96%; }
+.login-card h3 { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.login-sub-txt { font-size: 11px; color: var(--muted); margin-bottom: 18px; line-height: 1.5; }
+.login-field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+.login-field label { font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.login-field input { background: var(--surf-1); border: 1px solid var(--border-mid); border-radius: var(--r-sm); padding: 8px 10px; font-size: 13px; font-family: var(--font); color: var(--text); outline: none; width: 100%; }
+.login-field input:focus { border-color: var(--accent); }
+.login-btn-full { width: 100%; padding: 9px; border-radius: var(--r-sm); border: none; background: var(--accent); color: #fff; font-size: 13px; font-family: var(--font); font-weight: 600; cursor: pointer; margin-top: 6px; }
+.login-btn-full:hover { opacity: .9; }
+.login-err { font-size: 11px; color: var(--red); margin-top: 6px; display: none; }
+.login-hint-txt { font-size: 11px; color: var(--dim); text-align: center; margin-top: 12px; }
+/* ── Non-admin disabled buttons with tooltip ─────────────────────── */
+.admin-tip { position: relative; display: inline-block; }
+.admin-tip .tip-text { position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%); background: var(--surf-3); color: var(--muted); font-size: 10px; padding: 4px 9px; border-radius: 4px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; border: 1px solid var(--border-mid); z-index: 50; }
+.admin-tip:hover .tip-text { opacity: 1; }
+.btn-no-admin { opacity: .38; cursor: not-allowed; }
+.btn-no-admin:hover { background: var(--surf-2) !important; color: inherit !important; }
+/* ── Availability row focus (click to highlight) ─────────────────── */
+.av-row { transition: opacity .15s; }
+.av-row.av-dimmed { opacity: .25; }
+.av-row.av-focused .av-lbl { color: var(--accent); font-weight: 500; }
+/* ── Col filter ──────────────────────────────────────────────────── */
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── Topbar ─────────────────────────────────────────────────────── -->
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:8px;background:#0e0e0e;border-radius:6px;padding:5px 12px 5px 8px;flex-shrink:0">
+    <svg width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect x="8"    y="4"    width="3.5" height="5"   rx=".8" fill="#437C90"/>
+      <rect x="14.2" y="4"    width="3.5" height="5"   rx=".8" fill="#437C90"/>
+      <rect x="20.5" y="4"    width="3.5" height="5"   rx=".8" fill="#437C90"/>
+      <rect x="8"    y="8"    width="16"  height="3"   rx=".8" fill="#437C90"/>
+      <rect x="10"   y="11"   width="12"  height="8"   rx=".8" fill="#437C90"/>
+      <rect x="8"    y="19"   width="16"  height="2.5" rx=".6" fill="#437C90"/>
+      <rect x="6"    y="21.5" width="20"  height="4"   rx=".8" fill="#437C90"/>
+      <rect x="5"    y="25.5" width="22"  height="3"   rx=".8" fill="#437C90"/>
+    </svg>
+    <div class="brand"><span class="ck">Check</span><span class="mt">Mate</span></div>
+  </div>
+  <span style="font-size:10px;font-weight:500;color:var(--dim);letter-spacing:.06em;flex-shrink:0">v1.6.3</span>
+  <div class="nav">
+    <div class="nav-i active" data-tab="dashboard" onclick="switchTab('dashboard')">
+      <i class="ti ti-layout-dashboard"></i> Dashboard
+    </div>
+    <div class="nav-i" data-tab="equipment" onclick="switchTab('equipment')">
+      <i class="ti ti-package"></i> Equipment
+    </div>
+    <div class="nav-i" data-tab="checkout" onclick="switchTab('checkout')">
+      <i class="ti ti-calendar-plus"></i> Check out
+    </div>
+    <div class="nav-i" data-tab="log" onclick="switchTab('log')">
+      <i class="ti ti-list-details"></i> Log
+    </div>
+    <div class="nav-i" data-tab="admin" onclick="switchTab('admin')" id="admin-nav-item" style="border-left:1px solid var(--border);color:var(--dim)">
+      <i class="ti ti-shield-lock"></i> Admin login
+    </div>
+  </div>
+  <div class="user-badge" id="admin-user-badge" style="display:none">
+    <div class="user-avatar">AD</div>
+    <div>
+      <div class="user-name-lbl">Administrator</div>
+      <span class="admin-role-badge">Admin</span>
+    </div>
+    <button class="logout-btn" onclick="adminLogout()" title="Sign out"><i class="ti ti-logout" aria-hidden="true"></i></button>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ════════════════════════════════════════════════════════════════
+     DASHBOARD
+════════════════════════════════════════════════════════════════ -->
+<div id="panel-dashboard" class="panel active">
+  <div class="stats">
+    <div class="stat"><div class="stat-l">Total equipment</div><div class="stat-v" id="s-total">—</div></div>
+    <div class="stat"><div class="stat-l">Checked out</div><div class="stat-v red" id="s-out">—</div></div>
+    <div class="stat"><div class="stat-l">Available</div><div class="stat-v green" id="s-avail">—</div></div>
+    <div class="stat"><div class="stat-l">Out of commission</div><div class="stat-v accent" id="s-oos">—</div></div>
+  </div>
+
+  <div class="sh">Availability</div>
+  <div class="av-ctrl">
+    <select id="dash-av-view" onchange="loadDashAv()">
+      <option value="hour" selected>By hour (15-min slots)</option>
+      <option value="day" style="display:none" hidden>By day (this week)</option>
+      <option value="" disabled style="color:var(--dim)">── More options coming soon</option>
+    </select>
+    <button class="av-nav-btn" onclick="dashAvNav(-1)" title="Previous">&#8249;</button>
+    <span class="av-date-lbl" id="dash-av-lbl">Today</span>
+    <button class="av-nav-btn" onclick="dashAvNav(1)" title="Next">&#8250;</button>
+  </div>
+  <div class="av-wrap" id="dash-av-wrap">
+    <div style="padding:20px;text-align:center;color:var(--dim);font-size:12px">Loading…</div>
+  </div>
+
+  <div class="sh sg">Current &amp; upcoming reservations</div>
+  <div class="tbl-wrap tbl-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th class="sortable" onclick="sortDash('log_id')">Log ID<span class="sort-icon"></span></th>
+          <th class="sortable" onclick="sortDash('eq_id')">Equip ID<span class="sort-icon"></span></th>
+          <th class="sortable" onclick="sortDash('name')">Equipment<span class="sort-icon"></span></th>
+          <th class="sortable" onclick="sortDash('operator_name')">Operator<span class="sort-icon"></span></th>
+          <th class="sortable" onclick="sortDash('email')">Email<span class="sort-icon"></span></th>
+          <th class="sortable" onclick="sortDash('checkout_time')">Check-out<span class="sort-icon"></span></th>
+          <th class="sortable" onclick="sortDash('checkin_time')">Return by<span class="sort-icon"></span></th>
+          <th>Type</th>
+          <th>Actions</th>
+        </tr>
+        <tr style="background:var(--surf-3)">
+          <td><input class="col-filter" data-tbl="dash" data-col="log_id"        placeholder="Filter…" oninput="applyDashFilter()"></td>
+          <td><input class="col-filter" data-tbl="dash" data-col="eq_id"         placeholder="Filter…" oninput="applyDashFilter()"></td>
+          <td><input class="col-filter" data-tbl="dash" data-col="name"          placeholder="Filter…" oninput="applyDashFilter()"></td>
+          <td><input class="col-filter" data-tbl="dash" data-col="operator_name" placeholder="Filter…" oninput="applyDashFilter()"></td>
+          <td><input class="col-filter" data-tbl="dash" data-col="email"         placeholder="Filter…" oninput="applyDashFilter()"></td>
+          <td><input class="col-filter" data-tbl="dash" data-col="checkout_time" placeholder="Filter…" oninput="applyDashFilter()"></td>
+          <td><input class="col-filter" data-tbl="dash" data-col="checkin_time"  placeholder="Filter…" oninput="applyDashFilter()"></td>
+          <td></td><td></td>
+        </tr>
+      </thead>
+      <tbody id="dash-active"><tr class="empty-row"><td colspan="9">Loading…</td></tr></tbody>
+      <tbody id="dash-upcoming"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     EQUIPMENT
+════════════════════════════════════════════════════════════════ -->
+<div id="panel-equipment" class="panel">
+  <div class="toolbar">
+    <input type="text" id="eq-search" placeholder="Search name, type, description…" oninput="loadEquipment()">
+    <div class="admin-tip">
+      <button class="btn btn-primary" id="eq-add-btn" onclick="openAddEquip()"><i class="ti ti-plus"></i> Add equipment</button>
+      <div class="tip-text" id="eq-add-tip" style="display:none"><i class="ti ti-lock"></i> Admin only — contact Eric Leo</div>
+    </div>
+    <button class="btn" onclick="exportEquipCSV()"><i class="ti ti-download"></i> Export to CSV</button>
+  </div>
+  <div id="eq-tbl-wrap" class="tbl-wrap tbl-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th class="sortable" onclick="sortEq('eq_id')">ID<span class="sort-icon"></span></th>
+          <th class="sortable" onclick="sortEq('name')">Name<span class="sort-icon"></span></th>
+          <th class="sortable" onclick="sortEq('type')">Type<span class="sort-icon"></span></th>
+          <th class="sortable" onclick="sortEq('description')">Description<span class="sort-icon"></span></th>
+          <th class="sortable" onclick="sortEq('status')">Status<span class="sort-icon"></span></th>
+          <th class="sortable" onclick="sortEq('util')" title="Weekly utilization: hours checked out in past 7 days ÷ 84 available hours (6 AM–6 PM × 7 days)">Util. (7d)<span class="sort-icon"></span></th>
+          <th>Actions</th>
+        </tr>
+        <tr style="background:var(--surf-3)">
+          <td><input class="col-filter" data-tbl="eq" data-col="eq_id"       placeholder="Filter…" oninput="applyEqFilter()"></td>
+          <td><input class="col-filter" data-tbl="eq" data-col="name"        placeholder="Filter…" oninput="applyEqFilter()"></td>
+          <td><input class="col-filter" data-tbl="eq" data-col="type"        placeholder="Filter…" oninput="applyEqFilter()"></td>
+          <td><input class="col-filter" data-tbl="eq" data-col="description" placeholder="Filter…" oninput="applyEqFilter()"></td>
+          <td><input class="col-filter" data-tbl="eq" data-col="status"      placeholder="Filter…" oninput="applyEqFilter()"></td>
+          <td></td><td></td>
+        </tr>
+      </thead>
+      <tbody id="eq-body"><tr class="empty-row"><td colspan="7">Loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="sh sg">Usage histogram</div>
+  <div style="background:var(--surf-2);border:1px solid var(--border);border-radius:var(--r-md);padding:14px">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap">
+      <div>
+        <div class="hist-title" id="eq-hist-title" style="font-size:12px;font-weight:700;color:var(--text)">Select an item above to view usage histogram</div>
+        <div class="hist-sub" id="eq-hist-sub" style="font-size:11px;color:var(--dim);margin-top:3px">Click any row in the table to load</div>
+      </div>
+      <select class="hist-ctrl" id="eq-hist-mode" onchange="reloadEqHist()" style="background:var(--surf-1);border:1px solid var(--border);border-radius:var(--r-sm);padding:5px 8px;font-size:11px;font-family:var(--font);color:var(--text);outline:none">
+        <option value="hour">By hour of day — YTD reservations per hour slot (6 AM–6 PM)</option>
+        <option value="dow">By day of week — YTD reservations per weekday</option>
+      </select>
+    </div>
+    <div class="hist-bars" id="eq-hist-bars" style="display:flex;align-items:flex-end;gap:3px;height:90px;margin-bottom:4px"></div>
+    <div style="display:flex;gap:3px" id="eq-hist-lbls"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     CHECK OUT
+════════════════════════════════════════════════════════════════ -->
+<div id="panel-checkout" class="panel">
+  <div style="display:grid;grid-template-columns:minmax(50%,1fr) 1fr;gap:18px;align-items:start;margin-bottom:14px">
+    <div class="form-card">
+      <h2>New checkout</h2>
+      <div class="fg">
+        <div class="fgrp" style="grid-column:1/-1">
+          <label>Equipment *</label>
+          <select id="co-equip" onchange="onEquipSelect()"><option value="">— select equipment —</option></select>
+          <div class="eq-oos-hint" id="co-oos-hint">
+            <i class="ti ti-alert-triangle"></i>
+            <span id="co-oos-msg">This item is not available.</span>
+          </div>
+        </div>
+        <div class="fgrp">
+          <label>Operator name *</label>
+          <input type="text" id="co-name" placeholder="First Last">
+        </div>
+        <div class="fgrp">
+          <label>Email address *</label>
+          <input type="email" id="co-email" placeholder="name@company.com">
+        </div>
+        <div class="fgrp" id="co-start-grp" onclick="toggleDt('start')" style="cursor:pointer">
+          <label style="cursor:pointer">Check-out date &amp; time *</label>
+          <div class="dt-btn" id="dt-start-btn">
+            <span class="dtval" id="dt-start-val">Select date &amp; time</span>
+          </div>
+          <div class="dt-drop" id="dt-start-drop" onclick="event.stopPropagation()">
+            <div class="dt-row">
+              <div class="dt-lbl">Date</div>
+              <input type="date" id="dt-start-date" onchange="updateDtDisplay('start')" oninput="updateDtDisplay('start')">
+              <div class="date-display" id="dt-start-display" onclick="document.getElementById('dt-start-date').showPicker()">Select date</div>
+            </div>
+            <div class="dt-row">
+              <div class="dt-lbl">Time</div>
+              <div class="time-list" id="tl-start"></div>
+            </div>
+          </div>
+          <div class="hint">6:00 AM – 6:00 PM · 15-min intervals</div>
+        </div>
+        <div class="fgrp" id="co-end-grp" onclick="toggleDt('end')" style="cursor:pointer">
+          <label style="cursor:pointer">Check-in (return) date &amp; time *</label>
+          <div class="dt-btn" id="dt-end-btn">
+            <span class="dtval" id="dt-end-val">Select date &amp; time</span>
+          </div>
+          <div class="dt-drop" id="dt-end-drop" onclick="event.stopPropagation()">
+            <div class="dt-row">
+              <div class="dt-lbl">Date</div>
+              <input type="date" id="dt-end-date" onchange="updateDtDisplay('end')" oninput="updateDtDisplay('end')">
+              <div class="date-display" id="dt-end-display" onclick="document.getElementById('dt-end-date').showPicker()">Select date</div>
+            </div>
+            <div class="dt-row">
+              <div class="dt-lbl">Time</div>
+              <div class="time-list" id="tl-end"></div>
+            </div>
+          </div>
+          <div class="hint">Can span multiple days</div>
+        </div>
+        <div class="fgrp" style="grid-column:1/-1">
+          <label>Notes</label>
+          <input type="text" id="co-notes" placeholder="Condition on checkout, room, purpose…">
+        </div>
+      </div>
+
+      <div class="check-row">
+        <input type="checkbox" id="co-recur" onchange="toggleRecur()">
+        <label for="co-recur">Recurring booking</label>
+      </div>
+      <div class="recur-box" id="recur-box">
+        <div class="fg">
+          <div class="fgrp">
+            <label>Repeat pattern</label>
+            <select id="co-pattern">
+              <option value="daily_weekdays">Daily (Mon–Fri)</option>
+              <option value="weekly">Weekly</option>
+              <option value="biweekly">Bi-weekly</option>
+            </select>
+          </div>
+          <div class="fgrp" onclick="toggleDt('until')" style="cursor:pointer">
+            <label style="cursor:pointer">Repeat until</label>
+            <div class="dt-btn" id="dt-until-btn">
+              <span class="dtval" id="dt-until-val">Select end date</span>
+            </div>
+            <div class="dt-drop" id="dt-until-drop" onclick="event.stopPropagation()">
+              <div class="dt-row">
+                <div class="dt-lbl">Date</div>
+                <input type="date" id="dt-until-date" onchange="updateDtUntil()" oninput="updateDtUntil()">
+                <div class="date-display" id="dt-until-display" onclick="document.getElementById('dt-until-date').showPicker()">Select date</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="co-fb" class="form-fb"></div>
+      <div class="form-actions">
+        <button class="btn btn-primary" onclick="submitCheckout(false)"><i class="ti ti-check"></i> Confirm checkout</button>
+        <button class="btn" onclick="resetCheckout()">Clear</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sh">Scheduled reservations — <span id="co-av-eq-name" style="color:var(--accent)">select equipment above</span></div>
+      <div class="tbl-wrap tbl-scroll">
+        <table>
+          <thead><tr><th>Log ID</th><th>Operator</th><th>Check-out</th><th>Return by</th><th>Actions</th></tr></thead>
+          <tbody id="co-reservations"><tr class="empty-row"><td colspan="5">Select equipment to begin</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Availability — full width below the form/reservations row -->
+  <div style="margin-top:4px">
+    <div class="av-ctrl">
+      <select id="co-av-view" onchange="loadCoAv()">
+        <option value="hour" selected>By hour (15-min slots)</option>
+        <option value="day" style="display:none" hidden>By day (7 days)</option>
+      </select>
+      <button class="av-nav-btn" onclick="coAvNav(-1)">&#8249;</button>
+      <span class="av-date-lbl" id="co-av-lbl">Today</span>
+      <button class="av-nav-btn" onclick="coAvNav(1)">&#8250;</button>
+    </div>
+    <div class="av-wrap" id="co-av-wrap">
+      <div style="padding:20px;text-align:center;color:var(--dim);font-size:12px">Select equipment to view availability</div>
+    </div>
+    <div class="av-leg" style="margin-top:8px">
+      <div class="av-leg-i"><div class="av-leg-dot" style="background-image:repeating-linear-gradient(45deg,#3a8c3a 0,#3a8c3a 2px,#1a1d24 0,#1a1d24 50%);background-size:5px 5px;border:1px solid #3a8c3a"></div>Available</div>
+      <div class="av-leg-i"><div class="av-leg-dot" style="background-image:repeating-linear-gradient(45deg,#b84040 0,#b84040 2px,#1a1d24 0,#1a1d24 50%);background-size:5px 5px;border:1px solid #b84040"></div>Checked out</div>
+      <div class="av-leg-i"><div class="av-leg-dot oos"></div>Broken / missing</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     AVAILABILITY
+════════════════════════════════════════════════════════════════ -->
+<!-- Availability tab deprecated — content moved to Dashboard and Checkout tabs -->
+
+<!-- ── Admin Login Panel ────────────────────────────────────────── -->
+<div id="panel-admin" class="panel">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+        <i class="ti ti-shield-lock" style="font-size:22px;color:var(--accent)" aria-hidden="true"></i>
+        <div>
+          <h3>Admin login</h3>
+          <div class="login-sub-txt" style="margin-bottom:0">Standard users can use CheckMate without signing in.<br>Sign in here only if you are an administrator.</div>
+        </div>
+      </div>
+      <div class="login-field">
+        <label>Username</label>
+        <input type="text" id="admin-username" value="administrator" autocomplete="username">
+      </div>
+      <div class="login-field">
+        <label>Password</label>
+        <input type="password" id="admin-password" placeholder="Enter admin password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doAdminLogin()">
+      </div>
+      <div class="login-err" id="admin-err">Incorrect password. Try again.</div>
+      <button class="login-btn-full" onclick="doAdminLogin()"><i class="ti ti-lock-open" aria-hidden="true"></i> Sign in as administrator</button>
+      <div class="login-hint-txt">Contact your administrator if you need access.</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════════════════════════════
+     LOG
+════════════════════════════════════════════════════════════════ -->
+<div id="panel-log" class="panel">
+  <div class="toolbar">
+    <input type="text" id="log-search" placeholder="Search all columns…" oninput="loadLog()">
+    <select id="log-eq-filter" onchange="loadLog()">
+      <option value="">All equipment</option>
+    </select>
+    <select id="log-status-filter" onchange="loadLog()">
+      <option value="">All statuses</option>
+      <option value="active">Scheduled</option>
+      <option value="returned">Returned</option>
+      <option value="cancelled">Cancelled</option>
+    </select>
+    <button class="btn btn-sm" onclick="exportLogCSV()"><i class="ti ti-download"></i> Export CSV</button>
+  </div>
+  <div class="tbl-wrap tbl-scroll" style="margin-bottom:4px">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortLog('log_id')" style="cursor:pointer">Log ID <span id="sort-log_id"></span></th>
+          <th onclick="sortLog('eq_id')" style="cursor:pointer">Equip <span id="sort-eq_id"></span></th>
+          <th onclick="sortLog('name')" style="cursor:pointer">Equipment <span id="sort-name"></span></th>
+          <th onclick="sortLog('operator_name')" style="cursor:pointer">Operator <span id="sort-operator_name"></span></th>
+          <th onclick="sortLog('email')" style="cursor:pointer">Email <span id="sort-email"></span></th>
+          <th onclick="sortLog('checkout_time')" style="cursor:pointer">Check-out <span id="sort-checkout_time">↓</span></th>
+          <th onclick="sortLog('checkin_time')" style="cursor:pointer">Check-in <span id="sort-checkin_time"></span></th>
+          <th>Recurring</th>
+          <th onclick="sortLog('status')" style="cursor:pointer">Status <span id="sort-status"></span></th>
+          <th>Notes</th>
+        </tr>
+        <tr id="log-filter-row" style="background:var(--surf-3)">
+          <td><input class="col-filter" data-col="log_id"        placeholder="Filter…" oninput="loadLog()"></td>
+          <td><input class="col-filter" data-col="eq_id"         placeholder="Filter…" oninput="loadLog()"></td>
+          <td><input class="col-filter" data-col="name"          placeholder="Filter…" oninput="loadLog()"></td>
+          <td><input class="col-filter" data-col="operator_name" placeholder="Filter…" oninput="loadLog()"></td>
+          <td><input class="col-filter" data-col="email"         placeholder="Filter…" oninput="loadLog()"></td>
+          <td><input class="col-filter" data-col="checkout_time" placeholder="Filter…" oninput="loadLog()"></td>
+          <td><input class="col-filter" data-col="checkin_time"  placeholder="Filter…" oninput="loadLog()"></td>
+          <td></td>
+          <td></td>
+          <td><input class="col-filter" data-col="notes"         placeholder="Filter…" oninput="loadLog()"></td>
+        </tr>
+      </thead>
+      <tbody id="log-body"><tr class="empty-row"><td colspan="10">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <div id="log-count" style="font-size:11px;color:var(--dim);margin-top:4px;flex-shrink:0"></div>
+</div>
+
+</div><!-- .main -->
+</div><!-- .app -->
+
+<!-- ── Return confirmation modal ─────────────────────────────────── -->
+<div class="modal-backdrop" id="return-modal">
+  <div class="modal">
+    <div class="modal-icon"><i class="ti ti-arrow-back-up"></i></div>
+    <h3>Confirm return</h3>
+    <p>Mark this item as returned? The current time will be logged as the actual return time.</p>
+    <div class="modal-detail">
+      <div class="eq" id="ret-eq-name">—</div>
+      <div class="meta" id="ret-eq-meta">—</div>
+    </div>
+    <div class="modal-acts">
+      <button class="btn" onclick="closeReturnModal()">Cancel</button>
+      <button class="btn btn-primary" id="ret-confirm-btn"><i class="ti ti-check"></i> Yes, mark returned</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Add / Edit equipment modal ───────────────────────────────── -->
+<div class="modal-backdrop" id="equip-modal">
+  <div class="modal">
+    <h3 id="em-title">Add equipment</h3>
+    <div class="fg-single" style="margin-top:14px">
+      <div class="fgrp"><label>Name *</label><input type="text" id="em-name" placeholder="e.g. Projector C"></div>
+      <div class="fgrp"><label>Type</label><input type="text" id="em-type" placeholder="AV, Camera, Computing…"></div>
+      <div class="fgrp"><label>Description</label><input type="text" id="em-desc" placeholder="Model, specs, notes…"></div>
+      <div class="fgrp"><label>Status</label>
+        <select id="em-status">
+          <option value="available">Available</option>
+          <option value="broken">Broken</option>
+          <option value="missing">Missing</option>
+        </select>
+      </div>
+    </div>
+    <div id="em-fb" class="form-fb"></div>
+    <div class="modal-acts" style="margin-top:16px">
+      <button class="btn" onclick="closeEquipModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEquip()"><i class="ti ti-check"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Conflict modal ────────────────────────────────────────────── -->
+<div class="modal-backdrop" id="conflict-modal">
+  <div class="modal">
+    <div class="modal-icon" style="background:#2a1c0e"><i class="ti ti-alert-triangle" style="color:var(--yellow)"></i></div>
+    <h3>Scheduling conflict</h3>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:10px">This equipment is already booked for an overlapping window:</p>
+    <div id="conflict-list"></div>
+    <p style="font-size:11px;color:var(--dim);margin-top:8px">Book anyway and flag the conflict?</p>
+    <div class="modal-acts" style="margin-top:14px">
+      <button class="btn" onclick="closeConflictModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="submitCheckout(true)">Book anyway</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ─────────────────────────────────────────────────────── -->
+<div id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────
+let allEquip    = [];
+let editingEqId = null;
+let pendingReturnLogId = null;
+let selectedAvEqId = null;
+let selectedAvEqName = '';
+let logCache = [];
+
+// ── Utilities ──────────────────────────────────────────────────────
+function toast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + type;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.className = '', 2800);
+}
+
+function fmtDt(s) {
+  if (!s || s === '—') return '—';
+  return s.slice(0, 16);
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function badge(status) {
+  const m = {
+    active:      ['b-active',   'Scheduled'],
+    checked_out: ['b-active',   'Checked out'],
+    available:   ['b-avail',    'Available'],
+    returned:    ['b-returned', 'Returned'],
+    broken:      ['b-warn',     'Broken'],
+    missing:     ['b-warn',     'Missing'],
+    cancelled:   ['b-returned', 'Cancelled'],
+  };
+  const [cls, lbl] = m[status] || ['b-returned', status];
+  return `<span class="badge ${cls}">${lbl}</span>`;
+}
+
+// ── Tab switching ──────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.nav-i').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  const navEl = document.querySelector(`[data-tab="${name}"]`);
+  if (navEl) navEl.classList.add('active');
+  const panelEl = document.getElementById(`panel-${name}`);
+  if (panelEl) panelEl.classList.add('active');
+  if (name === 'dashboard')  { loadDashboard(); loadDashAv(); }
+  if (name === 'equipment')  loadEquipment();
+  if (name === 'checkout')   initCheckout();
+  if (name === 'log')        loadLog();
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────
+// ── Admin auth state ───────────────────────────────────────────────
+const ADMIN_PASS = 'admin1';
+let isAdmin = false;
+
+function doAdminLogin() {
+  const pw = document.getElementById('admin-password').value;
+  const err = document.getElementById('admin-err');
+  if (pw === ADMIN_PASS) {
+    isAdmin = true;
+    err.style.display = 'none';
+    document.getElementById('admin-password').value = '';
+    document.getElementById('admin-user-badge').style.display = 'flex';
+    document.getElementById('admin-nav-item').style.display = 'none';
+    updateEqAdminState();
+    toast('Signed in as administrator', 'green');
+    switchTab('dashboard');
+  } else {
+    err.style.display = 'block';
+    document.getElementById('admin-password').value = '';
+  }
+}
+
+function adminLogout() {
+  isAdmin = false;
+  document.getElementById('admin-user-badge').style.display = 'none';
+  document.getElementById('admin-nav-item').style.display = '';
+  toast('Signed out', '');
+  loadDashboard();
+  // Re-render equipment table so buttons update
+  if (document.getElementById('panel-equipment').classList.contains('active')) loadEquipment();
+}
+
+// ── Cancel button helper — respects admin state ────────────────────
+function cancelBtn(logId, eqName, afterCb) {
+  const cb = afterCb ? `;${afterCb}` : '';
+  if (isAdmin) {
+    return `<button class="btn btn-sm" style="border-color:#3d1a12;color:var(--red)"
+      onclick="cancelReservation('${logId}','${eqName}')${cb}">
+      <i class="ti ti-x"></i> Cancel
+    </button>`;
+  }
+  return `<div class="admin-tip">
+    <button class="btn btn-sm btn-no-admin" disabled>
+      <i class="ti ti-x"></i> Cancel
+    </button>
+    <div class="tip-text"><i class="ti ti-lock"></i> Admin only — contact Eric Leo</div>
+  </div>`;
+}
+
+async function loadDashboard() {
+  const d = await fetch('/api/dashboard').then(r => r.json());
+  const s = d.stats;
+  document.getElementById('s-total').textContent = s.total;
+  document.getElementById('s-out').textContent   = s.checked_out;
+  document.getElementById('s-avail').textContent = s.available;
+  document.getElementById('s-oos').textContent   = s.out_of_commission;
+
+  dashCache = d.active;
+  applyDashFilter();
+
+  // Render upcoming reservations with separator row
+  const ub = document.getElementById('dash-upcoming');
+  if (!d.upcoming || !d.upcoming.length) {
+    ub.innerHTML = '';
+  } else {
+    ub.innerHTML = `<tr style="background:var(--surf-3);border-top:2px solid var(--border-mid)">
+        <td colspan="9" style="padding:4px 10px;font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)">
+          ◎ Upcoming — next 7 days
+        </td>
+      </tr>` +
+      d.upcoming.map(c => `
+      <tr>
+        <td class="mono">${c.log_id}</td>
+        <td class="mono">${c.eq_id}</td>
+        <td>${c.name}</td>
+        <td>${c.operator_name}</td>
+        <td style="color:var(--muted);font-size:11px">${c.email}</td>
+        <td style="color:var(--muted);font-size:11px">${fmtDt(c.checkout_time)}</td>
+        <td style="font-size:11px">${fmtDt(c.checkin_time)}</td>
+        <td>${c.is_recurring ? '<span class="badge b-recur">Recurring</span>' : '—'}</td>
+        <td>${cancelBtn(c.log_id, c.name)}</td>
+      </tr>`).join('');
+  }
+}
+
+// ── Return modal ───────────────────────────────────────────────────
+function openReturnModal(logId, eqName, operator, coTime, ciTime) {
+  pendingReturnLogId = logId;
+  document.getElementById('ret-eq-name').textContent = eqName;
+  document.getElementById('ret-eq-meta').textContent =
+    `${operator} · checked out ${coTime} → due ${ciTime}`;
+  document.getElementById('ret-confirm-btn').onclick = confirmReturn;
+  document.getElementById('return-modal').classList.add('show');
+}
+function closeReturnModal() {
+  document.getElementById('return-modal').classList.remove('show');
+  pendingReturnLogId = null;
+}
+async function confirmReturn() {
+  if (!pendingReturnLogId) return;
+  const r = await fetch(`/api/checkouts/${pendingReturnLogId}/return`, {method:'POST'}).then(x=>x.json());
+  closeReturnModal();
+  toast(r.error || r.message, r.error ? 'red' : 'green');
+  loadDashboard();
+}
+
+// ── Equipment ──────────────────────────────────────────────────────
+async function loadEquipment() {
+  updateEqAdminState();
+  const q = document.getElementById('eq-search').value;
+  const rows = await fetch(`/api/equipment?q=${encodeURIComponent(q)}`).then(r => r.json());
+  allEquip = rows;
+  // Also fetch utilization summary
+  const util = await fetch('/api/utilization_summary').then(r => r.json()).catch(() => []);
+  const utilMap = {};
+  util.forEach(u => { utilMap[u.eq_id] = u.utilization_pct; });
+
+  eqCache = rows;
+  eqUtilMap = utilMap;
+  applyEqFilter();
+}
+
+let selectedEqId = null;
+async function selectEqForHist(id, name, evt) {
+  selectedEqId = id;
+  document.querySelectorAll('[id^="eq-row-"]').forEach(r => r.style.background = '');
+  document.getElementById('eq-row-'+id).style.background = 'var(--surf-3)';
+  reloadEqHist();
+}
+async function reloadEqHist() {
+  if (!selectedEqId) return;
+  const mode = document.getElementById('eq-hist-mode').value.split(' ')[0]; // 'hour' or 'dow'
+  const modeKey = mode === 'hour' ? 'hour' : 'dow';
+  const data = await fetch(`/api/utilization/${selectedEqId}?mode=${modeKey}`).then(r => r.json());
+  const eqName = allEquip.find(e => e.id === selectedEqId)?.name || '';
+  const sub = modeKey === 'hour'
+    ? 'YTD: total times this equipment was reserved during each 15-min slot across all weekdays'
+    : 'YTD: total reservations that started on each day of the week';
+  document.getElementById('eq-hist-title').textContent = eqName + (modeKey === 'hour' ? ' — Reservations by hour of day' : ' — Reservations by day of week');
+  document.getElementById('eq-hist-sub').textContent = sub;
+  drawEqHist(data.labels, data.counts);
+}
+function drawEqHist(labels, counts) {
+  const bars = document.getElementById('eq-hist-bars');
+  const lbls = document.getElementById('eq-hist-lbls');
+  const mx = Math.max(...counts, 1);
+  bars.innerHTML = ''; lbls.innerHTML = '';
+  // For hour mode show fewer labels (every 4th = hourly)
+  const step = labels.length > 14 ? 4 : 1;
+  counts.forEach((v, i) => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'flex:1;display:flex;flex-direction:column;align-items:stretch;position:relative;';
+    wrap.title = `${labels[i]}: ${v} reservation${v!==1?'s':''}`;
+    const b = document.createElement('div');
+    b.style.cssText = `height:${Math.round((v/mx)*90)}px;border-radius:2px 2px 0 0;background:${v===mx&&v>0?'var(--accent)':'#1a3a4a'};width:100%;`;
+    wrap.appendChild(b); bars.appendChild(wrap);
+    const l = document.createElement('div');
+    l.style.cssText = 'text-align:center;font-size:9px;color:var(--dim);flex:1;';
+    l.textContent = (i % step === 0) ? labels[i] : '';
+    lbls.appendChild(l);
+  });
+}
+
+function openAddEquip() {
+  editingEqId = null;
+  document.getElementById('em-title').textContent = 'Add equipment';
+  ['em-name','em-type','em-desc'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('em-status').value = 'available';
+  document.getElementById('em-fb').className = 'form-fb';
+  document.getElementById('equip-modal').classList.add('show');
+}
+
+function openEditEquip(id) {
+  const e = allEquip.find(x => x.id === id); if (!e) return;
+  editingEqId = id;
+  document.getElementById('em-title').textContent = 'Edit equipment';
+  document.getElementById('em-name').value   = e.name;
+  document.getElementById('em-type').value   = e.type;
+  document.getElementById('em-desc').value   = e.description;
+  document.getElementById('em-status').value = e.status;
+  document.getElementById('em-fb').className = 'form-fb';
+  document.getElementById('equip-modal').classList.add('show');
+}
+
+function onEquipSelect() {
+  const sel  = document.getElementById('co-equip');
+  const hint = document.getElementById('co-oos-hint');
+  const msg  = document.getElementById('co-oos-msg');
+  const val  = sel.value;
+  // OOS hint
+  if (val.startsWith('oos:')) {
+    const reason = sel.options[sel.selectedIndex].dataset.reason;
+    msg.textContent = `This item is marked as ${reason} and cannot be checked out. Mark it as repaired or found in the Equipment tab to re-enable it.`;
+    hint.classList.add('show');
+    coAvEqId = null;
+    return;
+  }
+  hint.classList.remove('show');
+  if (!val) { coAvEqId = null; return; }
+  // Load availability grid for all equipment (shows context) and active reservations
+  coAvEqId = val;
+  const name = sel.options[sel.selectedIndex]?.textContent?.split('·')[1]?.trim() || '';
+  document.getElementById('co-av-eq-name').textContent = name || 'selected equipment';
+  loadCoAv();
+  loadCoReservations(val);
+}
+
+async function deleteEquipment(id, name) {
+  if (!confirm(`Remove "${name}" from the equipment list?\n\nThis cannot be undone. The item will no longer appear in the equipment list or be selectable for checkout, but all historical log entries will be preserved.`)) return;
+  const eq = allEquip.find(e => e.id === id);
+  if (!eq) return;
+  const r = await fetch(`/api/equipment/${id}`, {
+    method: 'PUT', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ name: eq.name, type: eq.type||'', description: eq.description||'', status: 'retired' })
+  }).then(x => x.json());
+  toast(r.error || `"${name}" removed from equipment list`, r.error ? 'red' : 'green');
+  loadEquipment();
+}
+
+async function markRepaired(id, currentStatus) {
+  const label = currentStatus === 'broken' ? 'repaired' : 'found';
+  const newStatus = 'available';
+  const r = await fetch(`/api/equipment/${id}`, {
+    method: 'PUT',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      name:        allEquip.find(e=>e.id===id)?.name || '',
+      type:        allEquip.find(e=>e.id===id)?.type || '',
+      description: allEquip.find(e=>e.id===id)?.description || '',
+      status:      newStatus
+    })
+  }).then(x=>x.json());
+  toast(r.error || `Marked as ${label} — now available`, r.error ? 'red' : 'green');
+  loadEquipment();
+}
+
+async function saveEquip() {
+  const fb   = document.getElementById('em-fb');
+  const name = document.getElementById('em-name').value.trim();
+  if (!name) { fb.textContent = 'Name is required.'; fb.className = 'form-fb error'; return; }
+  const payload = {
+    name, type: document.getElementById('em-type').value.trim(),
+    description: document.getElementById('em-desc').value.trim(),
+    status: document.getElementById('em-status').value
+  };
+  let r;
+  if (editingEqId) {
+    r = await fetch(`/api/equipment/${editingEqId}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)}).then(x=>x.json());
+  } else {
+    r = await fetch('/api/equipment', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)}).then(x=>x.json());
+  }
+  if (r.error) { fb.textContent = r.error; fb.className = 'form-fb error'; return; }
+  closeEquipModal(); toast(r.message, 'green'); loadEquipment();
+}
+
+function exportEquipCSV() {
+  const hdr  = ['ID','Name','Type','Description','Status'];
+  const rows = allEquip.map(e => [e.eq_id,e.name,e.type,e.description,e.status].map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(','));
+  dlCSV([hdr.join(','),...rows].join('\n'), 'checkmate_equipment.csv');
+}
+
+// ── Checkout — custom time picker ─────────────────────────────────
+const TIMES = [];
+for (let h=6; h<=18; h++) {
+  for (let m=0; m<60; m+=15) {
+    if (h===18 && m>0) break;
+    const ampm = h < 12 ? 'AM' : 'PM';
+    const h12  = h === 0 ? 12 : h > 12 ? h - 12 : h;
+    TIMES.push({label: `${String(h12).padStart(2,'0')}:${String(m).padStart(2,'0')} ${ampm}`, h, m});
+  }
+}
+
+let dtState = {
+  start: { date: '', h: 9, m: 0 },
+  end:   { date: '', h: 17, m: 0 }
+};
+
+function buildTimeList(which) {
+  const ul = document.getElementById(`tl-${which}`);
+  ul.innerHTML = '';
+  TIMES.forEach(t => {
+    const div = document.createElement('div');
+    div.className = 't-opt' + (t.h === dtState[which].h && t.m === dtState[which].m ? ' selected' : '');
+    div.textContent = t.label;
+    div.onclick = () => {
+      dtState[which].h = t.h;
+      dtState[which].m = t.m;
+      buildTimeList(which);
+      updateDtDisplay(which);
+    };
+    ul.appendChild(div);
+  });
+  // Scroll selected into view
+  const sel = ul.querySelector('.selected');
+  if (sel) sel.scrollIntoView({block:'nearest'});
+}
+
+function updateDtDisplay(which) {
+  const date = document.getElementById(`dt-${which}-date`).value;
+  dtState[which].date = date;
+  // Update the visible display div
+  const disp = document.getElementById(`dt-${which}-display`);
+  if (disp) disp.textContent = date ? new Date(date + 'T12:00:00').toLocaleDateString('en-US', {month:'numeric', day:'numeric', year:'numeric'}) : 'Select date';
+  if (!date) { document.getElementById(`dt-${which}-val`).textContent = 'Select date & time'; return; }
+  const t = TIMES.find(t => t.h === dtState[which].h && t.m === dtState[which].m);
+  const d = new Date(date + 'T12:00:00');
+  const dayStr = d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+  document.getElementById(`dt-${which}-val`).textContent = `${dayStr} · ${t ? t.label : '—'}`;
+  buildTimeList(which);
+  // Sync availability grid to checkout date
+  if (which === 'start' && date) {
+    coAvDate = date;
+    loadCoAv();
+  }
+}
+
+function toggleDt(which) {
+  const drop = document.getElementById(`dt-${which}-drop`);
+  const btn  = document.getElementById(`dt-${which}-btn`);
+  const isOpen = drop.classList.contains('open');
+  // Close all
+  document.querySelectorAll('.dt-drop').forEach(d => d.classList.remove('open'));
+  document.querySelectorAll('.dt-btn').forEach(b => b.classList.remove('open'));
+  if (!isOpen) { drop.classList.add('open'); btn.classList.add('open'); }
+}
+
+// Close pickers on outside click
+document.addEventListener('click', e => {
+  if (!e.target.closest('.fgrp')) {
+    document.querySelectorAll('.dt-drop').forEach(d => d.classList.remove('open'));
+    document.querySelectorAll('.dt-btn').forEach(b => b.classList.remove('open'));
+  }
+});
+
+function getDtValue(which) {
+  const d = dtState[which].date;
+  if (!d) return '';
+  const h = String(dtState[which].h).padStart(2,'0');
+  const m = String(dtState[which].m).padStart(2,'0');
+  return `${d} ${h}:${m}`;
+}
+
+async function initCheckout() {
+  // Load ALL equipment so we can show OOS items as disabled
+  const all  = await fetch('/api/equipment').then(r => r.json());
+  const avail = await fetch('/api/equipment/available').then(r => r.json());
+  const availIds = new Set(avail.map(e => e.id));
+
+  const sel = document.getElementById('co-equip');
+  sel.innerHTML = '<option value="">— select equipment —</option>';
+
+  // Available items first
+  const availItems = all.filter(e => availIds.has(e.id));
+  const oosItems   = all.filter(e => e.status === 'broken' || e.status === 'missing');
+  const outItems   = all.filter(e => !availIds.has(e.id) && e.status !== 'broken' && e.status !== 'missing');
+
+  if (availItems.length) {
+    const grp = document.createElement('optgroup');
+    grp.label = 'Available';
+    availItems.forEach(e => {
+      const o = document.createElement('option');
+      o.value = e.id; o.textContent = `${e.eq_id} · ${e.name}`;
+      grp.appendChild(o);
+    });
+    sel.appendChild(grp);
+  }
+
+  if (outItems.length) {
+    const grp = document.createElement('optgroup');
+    grp.label = 'Has active booking — conflict check will run';
+    outItems.forEach(e => {
+      const o = document.createElement('option');
+      o.value = e.id; o.textContent = `${e.eq_id} · ${e.name}`;
+      grp.appendChild(o);
+    });
+    sel.appendChild(grp);
+  }
+
+  if (oosItems.length) {
+    const grp = document.createElement('optgroup');
+    grp.label = 'Not available (broken / missing)';
+    oosItems.forEach(e => {
+      const o = document.createElement('option');
+      o.value = `oos:${e.id}`;
+      o.textContent = `${e.eq_id} · ${e.name} — ${e.status}`;
+      o.disabled = true;
+      o.dataset.oos = '1';
+      o.dataset.reason = e.status;
+      grp.appendChild(o);
+    });
+    sel.appendChild(grp);
+  }
+
+  // Only set default dates if not already set (prevent revert on tab switch)
+  const today = todayStr();
+  if (!dtState.start.date) {
+    document.getElementById('dt-start-date').value = today;
+    document.getElementById('dt-end-date').value   = today;
+    dtState.start = {date: today, h: 9, m: 0};
+    dtState.end   = {date: today, h: 17, m: 0};
+  }
+  buildTimeList('start');
+  buildTimeList('end');
+  updateDtDisplay('start');
+  updateDtDisplay('end');
+  document.getElementById('co-oos-hint').classList.remove('show');
+}
+
+function toggleRecur() {
+  document.getElementById('recur-box').classList.toggle('show', document.getElementById('co-recur').checked);
+}
+
+function updateDtUntil() {
+  const val = document.getElementById('dt-until-date').value;
+  const span = document.getElementById('dt-until-val');
+  const disp = document.getElementById('dt-until-display');
+  if (disp) disp.textContent = val ? new Date(val + 'T12:00:00').toLocaleDateString('en-US', {month:'numeric', day:'numeric', year:'numeric'}) : 'Select date';
+  if (!val) { span.textContent = 'Select end date'; return; }
+  const d = new Date(val + 'T12:00:00');
+  span.textContent = d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+}
+
+async function submitCheckout(force=false) {
+  const fb = document.getElementById('co-fb');
+  fb.className = 'form-fb';
+  const payload = {
+    equipment_id:  parseInt(document.getElementById('co-equip').value),
+    operator_name: document.getElementById('co-name').value.trim(),
+    email:         document.getElementById('co-email').value.trim(),
+    checkout_time: getDtValue('start'),
+    checkin_time:  getDtValue('end'),
+    notes:         document.getElementById('co-notes').value.trim(),
+    is_recurring:  document.getElementById('co-recur').checked,
+    recur_pattern: document.getElementById('co-pattern').value,
+    recur_until:   document.getElementById('dt-until-date').value,
+    force
+  };
+  if (!payload.equipment_id)  { fb.textContent='Select an equipment item.';  fb.className='form-fb error'; return; }
+  if (!payload.operator_name) { fb.textContent='Operator name is required.'; fb.className='form-fb error'; return; }
+  if (!payload.email)         { fb.textContent='Email is required.';         fb.className='form-fb error'; return; }
+  if (!payload.checkout_time) { fb.textContent='Set a check-out time.';      fb.className='form-fb error'; return; }
+  if (!payload.checkin_time)  { fb.textContent='Set a check-in time.';       fb.className='form-fb error'; return; }
+
+  const res = await fetch('/api/checkouts', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+  const r   = await res.json();
+
+  if (res.status === 409 && r.conflict) {
+    document.getElementById('conflict-list').innerHTML = r.conflicts.map(c => `
+      <div class="conflict-item">
+        <span class="ci-id">${c.log_id}</span>
+        <span class="ci-name"> — ${c.operator_name}</span>
+      </div>`).join('');
+    closeConflictModal();
+    document.getElementById('conflict-modal').classList.add('show');
+    return;
+  }
+
+  if (!res.ok) { fb.textContent = r.error || 'An error occurred.'; fb.className = 'form-fb error'; return; }
+  closeConflictModal();
+  const occStr = r.occurrences > 1 ? ` (${r.occurrences} occurrences)` : '';
+  fb.textContent = `Confirmed — ${r.log_id}${occStr}`; fb.className = 'form-fb success';
+  toast(`Checkout confirmed — ${r.log_id}${occStr}`, 'green');
+  initCheckout();
+}
+
+function closeConflictModal() { document.getElementById('conflict-modal').classList.remove('show'); }
+function closeEquipModal()    { document.getElementById('equip-modal').classList.remove('show'); }
+
+function resetCheckout() {
+  ['co-name','co-email','co-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('co-recur').checked = false;
+  document.getElementById('recur-box').classList.remove('show');
+  document.getElementById('co-fb').className = 'form-fb';
+  document.getElementById('dt-until-date').value = '';
+  document.getElementById('dt-until-val').textContent = 'Select end date';
+  // Clear dtState so initCheckout re-initializes to today
+  dtState.start = {date: '', h: 9, m: 0};
+  dtState.end   = {date: '', h: 17, m: 0};
+  initCheckout();
+}
+
+// ── Availability ───────────────────────────────────────────────────
+async function loadAvailability() {
+  const view = document.getElementById('av-view').value;
+  const date = document.getElementById('av-date').value || todayStr();
+  const data = await fetch(`/api/availability?view=${view}&date=${date}`).then(r => r.json());
+
+  const hdr  = document.getElementById('av-hdr');
+  const body = document.getElementById('av-body');
+  hdr.innerHTML  = data.slots.map(s => `<div class="av-hdr-c">${s}</div>`).join('');
+  body.innerHTML = data.rows.map(row => `
+    <div class="av-row">
+      <div class="av-lbl${selectedAvEqId === row.eq_id ? ' sel' : ''}"
+           onclick="selectAvEq('${row.eq_id}', '${row.name}')"
+           title="${row.name}">
+        ${row.name}
+      </div>
+      ${row.slots.map(cell => `<div class="av-cell av-${cell.state}" title="${row.name} · ${cell.label} · ${cell.state}"></div>`).join('')}
+    </div>`).join('');
+}
+
+function selectAvEq(eqId, name) {
+  selectedAvEqId   = eqId;
+  selectedAvEqName = name;
+  document.querySelectorAll('.av-lbl').forEach(l => l.classList.remove('sel'));
+  document.querySelectorAll('.av-lbl').forEach(l => {
+    if (l.textContent.trim() === name) l.classList.add('sel');
+  });
+  reloadHist();
+}
+
+async function reloadHist() {
+  if (!selectedAvEqId) return;
+  const mode = document.getElementById('hist-mode').value;
+  // Find internal equipment id
+  const eq = allEquip.find(e => e.eq_id === selectedAvEqId);
+  if (!eq) {
+    // Load equipment if not yet loaded
+    await loadEquipmentSilent();
+  }
+  const eqRow = allEquip.find(e => e.eq_id === selectedAvEqId);
+  if (!eqRow) return;
+  const data = await fetch(`/api/histogram/${eqRow.id}?mode=${mode}`).then(r => r.json());
+  drawHist(data.labels, data.counts, selectedAvEqName, mode);
+}
+
+function drawHist(labels, counts, name, mode) {
+  const bars = document.getElementById('hist-bars');
+  const lbls = document.getElementById('hist-lbls');
+  const mx   = Math.max(...counts, 1);
+  const modeLabel = {dow:'Day of week', hour:'Hour of day', month:'Month'}[mode] || mode;
+  document.getElementById('hist-title').textContent = `${name} — usage by ${modeLabel}`;
+  bars.innerHTML = '';
+  lbls.innerHTML = '';
+  counts.forEach((v, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'hbar-wrap';
+    const tip = document.createElement('div');
+    tip.className = 'hbar-tip';
+    tip.textContent = `${v} reservation${v !== 1 ? 's' : ''}`;
+    const b = document.createElement('div');
+    b.className = 'hbar' + (v === mx && v > 0 ? ' peak' : '');
+    b.style.height = Math.round((v / mx) * 90) + 'px';
+    b.style.width = '100%';
+    wrap.appendChild(tip);
+    wrap.appendChild(b);
+    bars.appendChild(wrap);
+    const l = document.createElement('div');
+    l.className = 'hbar-lbl'; l.style.flex = '1'; l.textContent = labels[i];
+    lbls.appendChild(l);
+  });
+}
+
+async function loadEquipmentSilent() {
+  allEquip = await fetch('/api/equipment').then(r => r.json());
+}
+
+
+// ── Admin-only button helper for equipment ─────────────────────────
+function adminOnlyBtn(html_if_admin, icon, label) {
+  if (isAdmin) return html_if_admin;
+  return `<div class="admin-tip">
+    <button class="btn btn-sm btn-no-admin" disabled><i class="ti ti-${icon}"></i>${label ? ' '+label : ''}</button>
+    <div class="tip-text"><i class="ti ti-lock"></i> Admin only — contact Eric Leo</div>
+  </div>`;
+}
+
+function updateEqAdminState() {
+  const addBtn = document.getElementById('eq-add-btn');
+  const addTip = document.getElementById('eq-add-tip');
+  if (!addBtn) return;
+  if (isAdmin) {
+    addBtn.classList.remove('btn-no-admin'); addBtn.disabled = false;
+    if (addTip) addTip.style.display = 'none';
+  } else {
+    addBtn.classList.add('btn-no-admin'); addBtn.disabled = true;
+    if (addTip) addTip.style.display = 'block';
+  }
+}
+
+// ── Cancel reservation ────────────────────────────────────────────
+async function cancelReservation(logId, eqName) {
+  if (!confirm(`Cancel reservation ${logId} for ${eqName}? This cannot be undone.`)) return;
+  const r = await fetch(`/api/checkouts/${logId}/return`, {method:'POST'}).then(x=>x.json());
+  toast(r.error || 'Reservation cancelled', r.error ? 'red' : 'green');
+  loadDashboard(); loadDashAv();
+}
+
+// ── Availability row focus toggle ─────────────────────────────────
+function toggleAvRowFocus(clickedRow) {
+  const wrap = clickedRow.closest('.av-wrap');
+  if (!wrap) return;
+  const rows = wrap.querySelectorAll('.av-row');
+  const isAlreadyFocused = clickedRow.classList.contains('av-focused');
+  // Clear all
+  rows.forEach(r => { r.classList.remove('av-focused', 'av-dimmed'); });
+  if (!isAlreadyFocused) {
+    // Focus the clicked row, dim the rest
+    rows.forEach(r => r.classList.add('av-dimmed'));
+    clickedRow.classList.remove('av-dimmed');
+    clickedRow.classList.add('av-focused');
+  }
+}
+
+// ── Shared availability grid renderer (Option A hour / Option C day) ─
+function renderAvGrid(wrapEl, data) {
+  // wrapEl is the .av-wrap container — we render directly into it
+  if (!wrapEl) return;
+  const view = data.view || 'hour';
+  const available = data.rows.filter(r => r.base_status !== 'broken' && r.base_status !== 'missing');
+  const oos       = data.rows.filter(r => r.base_status === 'broken'  || r.base_status === 'missing');
+  const rows      = [...available, ...oos];
+
+  if (view === 'hour') {
+    // ── Option A ─────────────────────────────────────────────────
+    let html = '<div class="hour-grid-wrap" style="padding:18px 12px 12px">';
+    // AM/PM colored bar strips — no text, just color
+    html += '<div class="hour-ampm-row"><div class="hour-ampm-am"></div><div class="hour-ampm-pm"></div></div>';
+    // Hour tick header — label only on the :00 slot
+    html += '<div class="hour-hdr-row">';
+    data.slots.forEach((lbl, i) => {
+      const isMaj = i % 4 === 0;
+      html += `<div class="hour-hdr-c${isMaj ? ' maj' : ''}" style="${isMaj && i > 0 ? 'margin-left:3px' : ''}">${isMaj ? lbl : ''}</div>`;
+    });
+    html += '</div>';
+    // Equipment rows
+    rows.forEach(row => {
+      const isOos = row.base_status === 'broken' || row.base_status === 'missing';
+      html += `<div class="av-row" style="cursor:pointer" onclick="toggleAvRowFocus(this)">`;
+      html += `<div class="av-lbl${isOos ? ' oos-lbl' : ''}" title="${row.name}">${row.name}</div>`;
+      html += `<div style="flex:1;display:flex;height:20px">`;
+      row.slots.forEach((cell, i) => {
+        const gap = i > 0 ? (i % 4 === 0 ? 'margin-left:3px' : 'margin-left:1px') : '';
+        html += `<div class="av-cell av-${cell.state}" style="flex:1;height:20px;border-radius:2px;${gap}" title="${row.name} · ${cell.label}"></div>`;
+      });
+      html += '</div></div>';
+    });
+    html += '</div>';
+    wrapEl.innerHTML = html;
+  } else {
+    // ── Option C ─────────────────────────────────────────────────
+    let html = '<div style="min-width:480px"><div class="day-grid-hdr"><div class="day-grid-name-h"></div>';
+    data.slots.forEach(lbl => {
+      // lbl is like "Tue 16" — split on space
+      const parts = lbl.split(' ');
+      html += `<div class="day-grid-day-h"><div class="day-grid-dn">${parts[0]}</div><div class="day-grid-dd">${parts[1]||''}</div></div>`;
+    });
+    html += '</div>';
+    rows.forEach(row => {
+      const isOos = row.base_status === 'broken' || row.base_status === 'missing';
+      html += `<div class="day-grid-row">`;
+      html += `<div class="day-grid-name-c${isOos ? ' oos-lbl' : ''}" title="${row.name}">${row.name}</div>`;
+      row.slots.forEach(cell => {
+        html += `<div class="day-grid-day-c"><div class="day-grid-block av-${cell.state}" title="${row.name} · ${cell.label}"></div></div>`;
+      });
+      html += '</div>';
+    });
+    html += '</div>'; // close min-width wrapper
+    wrapEl.innerHTML = html;
+  }
+}
+
+// ── Dashboard availability ─────────────────────────────────────────
+let dashAvDate = todayStr();
+async function loadDashAv() {
+  const view = document.getElementById('dash-av-view').value;
+  const data = await fetch(`/api/availability?view=${view}&date=${dashAvDate}`).then(r=>r.json());
+  const d = new Date(dashAvDate + 'T12:00:00');
+  if (view === 'hour') {
+    document.getElementById('dash-av-lbl').textContent = d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  } else {
+    const end = new Date(d); end.setDate(end.getDate() + 6);
+    document.getElementById('dash-av-lbl').textContent = d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' – '+end.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  }
+  const wrap = document.getElementById('dash-av-wrap');
+  renderAvGrid(wrap, data);
+}
+function dashAvNav(dir) {
+  const view = document.getElementById('dash-av-view').value;
+  const d = new Date(dashAvDate + 'T12:00:00');
+  d.setDate(d.getDate() + dir * (view === 'hour' ? 1 : 7));
+  dashAvDate = d.toISOString().slice(0,10);
+  loadDashAv();
+}
+
+// ── Checkout availability ──────────────────────────────────────────
+let coAvDate = todayStr();
+let coAvEqId = null;
+async function loadCoAv() {
+  if (!coAvEqId) return;
+  const view = document.getElementById('co-av-view').value;
+  const data = await fetch(`/api/availability?view=${view}&date=${coAvDate}`).then(r=>r.json());
+  const d = new Date(coAvDate + 'T12:00:00');
+  if (view === 'hour') {
+    document.getElementById('co-av-lbl').textContent = d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  } else {
+    const end = new Date(d); end.setDate(end.getDate() + 6);
+    document.getElementById('co-av-lbl').textContent = d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' – '+end.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  }
+  // Only show the selected equipment's row
+  const selEq = allEquip.find(e => e.id == coAvEqId);
+  if (selEq) {
+    data.rows = data.rows.filter(r => r.eq_id === selEq.eq_id);
+  }
+  const wrap = document.getElementById('co-av-wrap');
+  renderAvGrid(wrap, data);
+}
+function coAvNav(dir) {
+  const view = document.getElementById('co-av-view').value;
+  const d = new Date(coAvDate + 'T12:00:00');
+  d.setDate(d.getDate() + dir * (view === 'hour' ? 1 : 7));
+  coAvDate = d.toISOString().slice(0,10);
+  loadCoAv();
+}
+
+// ── Checkout reservations ──────────────────────────────────────────
+
+async function loadCoReservations(equipId) {
+  const eq = allEquip.find(e => e.id == equipId);
+  if (!eq) return;
+  const rows = await fetch(`/api/log?equipment=${eq.eq_id}&status=active`).then(r=>r.json()).catch(()=>[]);
+  const body = document.getElementById('co-reservations');
+  if (!rows.length) { body.innerHTML = '<tr class="empty-row"><td colspan="5">No active reservations</td></tr>'; return; }
+  body.innerHTML = rows.map(r => `
+    <tr>
+      <td class="mono">${r.log_id}</td>
+      <td>${r.operator_name}</td>
+      <td style="font-size:11px;color:var(--muted)">${fmtDt(r.checkout_time)}</td>
+      <td style="font-size:11px">${fmtDt(r.checkin_time)}</td>
+      <td>
+        ${cancelBtn(r.log_id, r.name, `loadCoReservations(${equipId})`)}
+      </td>
+    </tr>`).join('');
+}
+
+// ── Log with sort + per-column filter ─────────────────────────────
+let logSortCol = 'checkout_time', logSortDir = -1;
+async function loadLog() {
+  const q      = document.getElementById('log-search').value.toLowerCase();
+  const eqF    = document.getElementById('log-eq-filter').value;
+  const statF  = document.getElementById('log-status-filter').value;
+  const colFs  = {};
+  document.querySelectorAll('.col-filter').forEach(el => {
+    if (el.value) colFs[el.dataset.col] = el.value.toLowerCase();
+  });
+
+  let url = '/api/log?limit=2000';
+  if (eqF)  url += `&equipment=${eqF}`;
+  if (statF) url += `&status=${statF}`;
+  const rows = await fetch(url).then(r => r.json());
+  logCache = rows;
+
+  // Populate eq filter once
+  const sel = document.getElementById('log-eq-filter');
+  if (sel.options.length <= 1) {
+    const equips = await fetch('/api/equipment').then(r => r.json());
+    equips.sort((a,b)=>a.name.localeCompare(b.name)).forEach(e => {
+      const o = document.createElement('option');
+      o.value = e.eq_id; o.textContent = `${e.eq_id} · ${e.name}`;
+      sel.appendChild(o);
+    });
+  }
+
+  // Client-side filter
+  let filtered = rows.filter(r => {
+    const allText = [r.log_id,r.eq_id,r.name,r.operator_name,r.email,r.checkout_time,r.checkin_time,r.notes||''].join(' ').toLowerCase();
+    if (q && !allText.includes(q)) return false;
+    for (const [col, val] of Object.entries(colFs)) {
+      const rv = (r[col] || '').toString().toLowerCase();
+      if (!rv.includes(val)) return false;
+    }
+    return true;
+  });
+
+  // Sort
+  filtered.sort((a, b) => {
+    const va = (a[logSortCol] || '').toString();
+    const vb = (b[logSortCol] || '').toString();
+    return va.localeCompare(vb) * logSortDir;
+  });
+
+  const body = document.getElementById('log-body');
+  document.getElementById('log-count').textContent = `Showing ${filtered.length} of ${rows.length} record${rows.length!==1?'s':''}`;
+  if (!filtered.length) { body.innerHTML = '<tr class="empty-row"><td colspan="10">No records found</td></tr>'; return; }
+  body.innerHTML = filtered.map(r => `
+    <tr>
+      <td class="mono">${r.log_id}</td>
+      <td class="mono">${r.eq_id}</td>
+      <td>${r.name}</td>
+      <td>${r.operator_name}</td>
+      <td style="color:var(--muted);font-size:11px">${r.email}</td>
+      <td style="color:var(--muted);font-size:11px">${fmtDt(r.checkout_time)}</td>
+      <td style="color:var(--muted);font-size:11px">${r.actual_return ? fmtDt(r.actual_return) : fmtDt(r.checkin_time)}</td>
+      <td>${r.is_recurring ? `<span class="badge b-recur">${r.recur_pattern||'Recurring'}</span>` : '—'}</td>
+      <td>${badge(r.status)}</td>
+      <td style="color:var(--muted);font-size:11px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.notes||''}">${r.notes||'—'}</td>
+    </tr>`).join('');
+}
+
+function sortLog(col) {
+  if (logSortCol === col) { logSortDir *= -1; }
+  else { logSortCol = col; logSortDir = 1; }
+  document.querySelectorAll('[id^="sort-"]').forEach(el => el.textContent = '');
+  document.getElementById('sort-'+col).textContent = logSortDir === 1 ? '↑' : '↓';
+  loadLog();
+}
+
+function exportLogCSV() {
+  const hdr  = ['Log ID','Equip ID','Equipment','Operator','Email','Check-out','Check-in','Recurring','Status','Notes'];
+  const rows = logCache.map(r => [r.log_id,r.eq_id,r.name,r.operator_name,r.email,r.checkout_time,r.checkin_time,r.is_recurring?'Yes':'No',r.status,r.notes].map(v=>`"${(v||'').toString().replace(/"/g,'""')}"`).join(','));
+  dlCSV([hdr.join(','),...rows].join('\n'), 'checkmate_log.csv');
+}
+
+function dlCSV(content, filename) {
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(content);
+  a.download = filename; a.click();
+}
+
+// ── Dashboard table sort + filter ─────────────────────────────────
+let dashCache = [], dashSortCol = 'checkout_time', dashSortDir = -1;
+function applyDashFilter() {
+  const colFs = {};
+  document.querySelectorAll('.col-filter[data-tbl="dash"]').forEach(el => {
+    if (el.value) colFs[el.dataset.col] = el.value.toLowerCase();
+  });
+  let rows = dashCache.filter(r => {
+    for (const [col, val] of Object.entries(colFs)) {
+      if (!(r[col]||'').toString().toLowerCase().includes(val)) return false;
+    }
+    return true;
+  });
+  rows.sort((a,b) => {
+    const va=(a[dashSortCol]||'').toString(), vb=(b[dashSortCol]||'').toString();
+    return va.localeCompare(vb)*dashSortDir;
+  });
+  renderDashRows(rows);
+}
+function sortDash(col) {
+  if (dashSortCol===col) dashSortDir*=-1; else { dashSortCol=col; dashSortDir=1; }
+  document.querySelectorAll('#panel-dashboard th.sortable').forEach(th => {
+    th.classList.remove('asc','desc');
+  });
+  const ths = document.querySelectorAll('#panel-dashboard th.sortable');
+  const cols = ['log_id','eq_id','name','operator_name','email','checkout_time','checkin_time'];
+  const idx = cols.indexOf(col);
+  if (idx>=0) ths[idx].classList.add(dashSortDir===1?'asc':'desc');
+  applyDashFilter();
+}
+function renderDashRows(rows) {
+  const ab = document.getElementById('dash-active');
+  if (!rows.length) { ab.innerHTML='<tr class="empty-row"><td colspan="9">No equipment currently checked out</td></tr>'; return; }
+  ab.innerHTML = rows.map(c => `
+    <tr>
+      <td class="mono">${c.log_id}</td>
+      <td class="mono">${c.eq_id}</td>
+      <td>${c.name}</td>
+      <td>${c.operator_name}</td>
+      <td style="color:var(--muted);font-size:11px">${c.email}</td>
+      <td style="color:var(--muted);font-size:11px">${fmtDt(c.checkout_time)}</td>
+      <td style="font-size:11px">${fmtDt(c.checkin_time)}</td>
+      <td>${c.is_recurring ? '<span class="badge b-recur">Recurring</span>' : '—'}</td>
+      <td style="white-space:nowrap;display:flex;gap:4px;align-items:center">
+        <button class="btn btn-danger btn-sm"
+          onclick="openReturnModal('${c.log_id}','${c.name}','${c.operator_name}','${fmtDt(c.checkout_time)}','${fmtDt(c.checkin_time)}')">
+          <i class="ti ti-arrow-back-up"></i> Return
+        </button>
+        ${cancelBtn(c.log_id, c.name)}
+      </td>
+    </tr>`).join('');
+}
+
+// ── Equipment table sort + filter ─────────────────────────────────
+let eqCache = [], eqUtilMap = {}, eqSortCol = 'name', eqSortDir = 1;
+function applyEqFilter() {
+  const colFs = {};
+  document.querySelectorAll('.col-filter[data-tbl="eq"]').forEach(el => {
+    if (el.value) colFs[el.dataset.col] = el.value.toLowerCase();
+  });
+  let rows = eqCache.filter(e => {
+    for (const [col, val] of Object.entries(colFs)) {
+      const rv = col==='util' ? (eqUtilMap[e.eq_id]||0).toString() : (e[col]||'').toString().toLowerCase();
+      if (!rv.includes(val)) return false;
+    }
+    return true;
+  });
+  rows.sort((a,b) => {
+    const va = eqSortCol==='util' ? (eqUtilMap[a.eq_id]||0) : (a[eqSortCol]||'');
+    const vb = eqSortCol==='util' ? (eqUtilMap[b.eq_id]||0) : (b[eqSortCol]||'');
+    if (typeof va === 'number') return (va-vb)*eqSortDir;
+    return va.toString().localeCompare(vb.toString())*eqSortDir;
+  });
+  renderEqRows(rows);
+}
+function sortEq(col) {
+  if (eqSortCol===col) eqSortDir*=-1; else { eqSortCol=col; eqSortDir=1; }
+  document.querySelectorAll('#panel-equipment th.sortable').forEach(th => th.classList.remove('asc','desc'));
+  const cols=['eq_id','name','type','description','status','util'];
+  const ths=document.querySelectorAll('#panel-equipment th.sortable');
+  const idx=cols.indexOf(col);
+  if(idx>=0) ths[idx].classList.add(eqSortDir===1?'asc':'desc');
+  applyEqFilter();
+}
+function renderEqRows(rows) {
+  const body = document.getElementById('eq-body');
+  if (!rows.length) { body.innerHTML='<tr class="empty-row"><td colspan="7">No equipment found</td></tr>'; return; }
+  body.innerHTML = rows.map(e => {
+    const oos = e.status==='broken'||e.status==='missing';
+    const repairBtn = oos
+      ? `<button class="btn btn-repair btn-sm" style="margin-left:6px" onclick="markRepaired(${e.id},'${e.status}')">
+           <i class="ti ti-${e.status==='broken'?'tool':'search'}"></i>
+           ${e.status==='broken'?'Mark repaired':'Mark found'}
+         </button>` : '';
+    const pct = eqUtilMap[e.eq_id] ?? '—';
+    const pctColor = typeof pct==='number'?(pct>60?'color:var(--red)':pct>30?'color:var(--yellow)':'color:var(--green)'):'';
+    return `<tr${oos?' style="opacity:.6"':''} onclick="selectEqForHist(${e.id},'${e.name.replace(/'/g,"\\'")}',event)" style="cursor:pointer${oos?';opacity:.6':''}" id="eq-row-${e.id}">
+      <td class="mono">${e.eq_id}</td>
+      <td style="font-weight:500">${e.name}</td>
+      <td style="color:var(--muted)">${e.type||'—'}</td>
+      <td style="color:var(--muted);font-size:12px">${e.description||'—'}</td>
+      <td>${badge(e.status)}</td>
+      <td style="font-weight:500;${pctColor}">${typeof pct==='number'?pct+'%':pct}</td>
+      <td style="display:flex;gap:4px;align-items:center" onclick="event.stopPropagation()">
+        ${adminOnlyBtn(`<button class="btn btn-sm" onclick="openEditEquip(${e.id})"><i class="ti ti-edit"></i> Edit</button>`, 'edit', 'Edit')}
+        ${oos ? adminOnlyBtn(`<button class="btn btn-repair btn-sm" onclick="markRepaired(${e.id},'${e.status}')"><i class="ti ti-${e.status==='broken'?'tool':'search'}"></i> ${e.status==='broken'?'Mark repaired':'Mark found'}</button>`, e.status==='broken'?'tool':'search', '') : ''}
+        ${adminOnlyBtn(`<button class="btn btn-sm" style="border-color:#3d1a12;color:var(--red)" title="Remove from equipment list" onclick="deleteEquipment(${e.id},'${e.name.replace(/'/g,"\\'")}')"><i class="ti ti-trash"></i></button>`, 'trash', '')}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Init ───────────────────────────────────────────────────────────
+updateEqAdminState();
+loadEquipmentSilent().then(() => { loadDashboard(); loadDashAv(); });
+</script>
+</body>
+</html>
